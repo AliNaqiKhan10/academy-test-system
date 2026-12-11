@@ -30,9 +30,16 @@ export function TestCard({
       <div className="p-4 pl-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: test.subject.color }}>
-              {test.subject.name}
-            </p>
+            {test.title === test.subject.name ? (
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {test.phase.name}
+                {test.batchName ? ` · ${test.batchName}` : ""}
+              </p>
+            ) : (
+              <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: test.subject.color }}>
+                {test.subject.name}
+              </p>
+            )}
             <h3 className="mt-0.5 truncate text-base font-semibold text-slate-900">
               <Link href={href} className="after:absolute after:inset-0 focus-visible:outline-none">
                 {test.title}
