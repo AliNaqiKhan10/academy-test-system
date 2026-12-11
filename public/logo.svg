@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Academy logo">
+  <rect width="64" height="64" rx="14" fill="#1d4ed8"/>
+  <path d="M32 14 10 25l22 11 18-9v13h4V25L32 14Z" fill="#fff"/>
+  <path d="M19 34v9c0 4 6 8 13 8s13-4 13-8v-9l-13 6.5L19 34Z" fill="#fff" opacity=".85"/>
+</svg>
