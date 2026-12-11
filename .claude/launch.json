@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ui-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "3100"],
+      "port": 3100,
+      "env": {
+        "NEXT_PUBLIC_SUPABASE_URL": "https://placeholder.supabase.co",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY": "placeholder-anon-key-for-ui-preview-only",
+        "NEXT_PUBLIC_ACADEMY_NAME": "Demo Academy",
+        "NEXT_TELEMETRY_DISABLED": "1"
+      }
+    }
+  ]
+}
