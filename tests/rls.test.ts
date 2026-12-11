@@ -263,6 +263,35 @@ describe("admins", () => {
   });
 });
 
+describe("replace_syllabus_topics", () => {
+  const firstTest = async (tx: Transaction) =>
+    (await tx.query<{ id: string }>(`select id from public.tests where batch_id = $1 order by test_date limit 1`, [class9Id]))
+      .rows[0].id;
+
+  it("lets admins replace topics atomically and in order", async () => {
+    const titles = await as("authenticated", ADMIN, async (tx) => {
+      const id = await firstTest(tx);
+      await tx.query(`select public.replace_syllabus_topics($1, $2)`, [id, ["B", " ", "A"]]);
+      return (
+        await tx.query<{ title: string }>(
+          `select title from public.syllabus_topics where test_id = $1 order by sort_order`,
+          [id],
+        )
+      ).rows.map((r) => r.title);
+    });
+    expect(titles).toEqual(["B", "A"]);
+  });
+
+  it("refuses students", async () => {
+    await expect(
+      as("authenticated", STUDENT_9, async (tx) => {
+        const id = await firstTest(tx);
+        await tx.query(`select public.replace_syllabus_topics($1, $2)`, [id, ["hacked"]]);
+      }),
+    ).rejects.toThrow(/Only admins/);
+  });
+});
+
 describe("login rate limiting", () => {
   it("is not callable by browser roles", async () => {
     await expectDenied("anon", null, `select public.check_login_rate_limit('k', 5, 900)`);

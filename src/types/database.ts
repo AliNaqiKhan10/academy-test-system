@@ -111,6 +111,7 @@ export type Database = {
         Returns: boolean;
       };
       clear_login_attempts: { Args: { p_key: string }; Returns: undefined };
+      replace_syllabus_topics: { Args: { p_test_id: string; p_topics: string[] }; Returns: undefined };
     };
     Enums: { user_role: UserRole; test_manual_status: ManualStatusDb };
     CompositeTypes: Record<string, never>;

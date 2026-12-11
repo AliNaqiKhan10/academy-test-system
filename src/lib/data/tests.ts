@@ -77,17 +77,35 @@ export function toTestView(raw: RawTest, now: Date = new Date()): TestView {
   };
 }
 
-/** All tests visible to the signed-in user (RLS limits students to their batch). */
-export async function listVisibleTests(): Promise<TestView[]> {
+export type TestFilters = { batchId?: string | null; phaseId?: string | null; subjectId?: string | null };
+
+/**
+ * All tests visible to the signed-in user (RLS limits students to their batch).
+ * batchId "all-classes" selects tests assigned to every class.
+ */
+export async function listVisibleTests(filters: TestFilters = {}): Promise<TestView[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("tests")
-    .select(TEST_SELECT)
-    .order("test_date", { ascending: true })
-    .order("start_time", { ascending: true, nullsFirst: false });
-  if (error) throw new Error("Could not load tests. Please try again.");
+  const rows: RawTest[] = [];
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    let query = supabase
+      .from("tests")
+      .select(TEST_SELECT)
+      .order("test_date", { ascending: true })
+      .order("start_time", { ascending: true, nullsFirst: false })
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (filters.batchId === "all-classes") query = query.is("batch_id", null);
+    else if (filters.batchId) query = query.eq("batch_id", filters.batchId);
+    if (filters.phaseId) query = query.eq("phase_id", filters.phaseId);
+    if (filters.subjectId) query = query.eq("subject_id", filters.subjectId);
+    const { data, error } = await query;
+    if (error) throw new Error("Could not load tests. Please try again.");
+    rows.push(...(data as unknown as RawTest[]));
+    if (data.length < PAGE) break;
+  }
   const now = new Date();
-  return (data as unknown as RawTest[]).map((row) => toTestView(row, now));
+  return rows.map((row) => toTestView(row, now));
 }
 
 export async function getVisibleTest(id: string): Promise<TestView | null> {
