@@ -108,6 +108,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 <Link
                   key={id}
                   href={hrefFor(id, phaseId)}
+                scroll={false}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
@@ -135,7 +136,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         {phaseId && (
           <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-sm text-brand-800 ring-1 ring-inset ring-brand-100">
             Showing {phases.find((p) => p.id === phaseId)?.name}
-            <Link href={hrefFor(tab, null)} className="font-semibold underline-offset-2 hover:underline">
+            <Link scroll={false} href={hrefFor(tab, null)} className="font-semibold underline-offset-2 hover:underline">
               Show all
             </Link>
           </p>
@@ -241,6 +242,7 @@ function PhaseProgressSection({
             <li key={phase.id} className="w-44 shrink-0 snap-start sm:w-auto">
               <Link
                 href={hrefFor(tab, active ? null : phase.id)}
+                scroll={false}
                 aria-current={active ? "true" : undefined}
                 className={cn(
                   "block rounded-2xl border bg-white p-4 shadow-[var(--shadow-soft)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",

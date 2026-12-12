@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { ArrowLeft, CalendarDays, Clock, FileText, Hourglass, Info, Layers } from "lucide-react";
 import { Card } from "@/components/ui/misc";
 import { StatusBadge } from "@/components/status-badge";
@@ -33,13 +33,13 @@ export default async function TestDetailPage({ params }: PageProps<"/tests/[id]"
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Link
+      <BackLink
         href="/dashboard"
         className="mb-5 inline-flex items-center gap-1.5 rounded text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
         Back to my tests
-      </Link>
+      </BackLink>
 
       <Card className="animate-rise overflow-hidden">
         <div

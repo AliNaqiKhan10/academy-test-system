@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NavigationTracker } from "@/components/back-link";
 import { BrandLogo } from "@/components/brand-logo";
 import { LiveRefresh } from "@/components/live-refresh";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -45,6 +46,7 @@ export default async function StudentLayout({ children }: LayoutProps<"/">) {
         )}
       </footer>
       <LiveRefresh />
+      <NavigationTracker />
     </div>
   );
 }
