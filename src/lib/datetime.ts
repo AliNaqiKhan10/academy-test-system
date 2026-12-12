@@ -101,3 +101,18 @@ export function formatDuration(minutes: number | null | undefined): string | nul
   if (hours === 0) return `${rest} min`;
   return rest === 0 ? `${hours} hr` : `${hours} hr ${rest} min`;
 }
+
+const dayParts = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+
+/** { weekday: "Sat", day: "12", month: "Dec" } for calendar-style date tiles. */
+export function dateParts(date: string): { weekday: string; day: string; month: string } {
+  const parts = Object.fromEntries(dayParts.formatToParts(parseDateOnly(date)).map((p) => [p.type, p.value]));
+  return { weekday: parts.weekday ?? "", day: parts.day ?? "", month: parts.month ?? "" };
+}
+
+/** "Good morning" / "Good afternoon" / "Good evening" for minutes since midnight. */
+export function greetingFor(minutes: number): string {
+  if (minutes < 12 * 60) return "Good morning";
+  if (minutes < 17 * 60) return "Good afternoon";
+  return "Good evening";
+}

@@ -2,15 +2,15 @@ import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type Selec
 import { cn } from "@/lib/utils";
 
 const controlClasses =
-  "block w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-sm " +
-  "placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-200 " +
+  "block w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 shadow-[inset_0_1px_2px_rgb(15_23_42/0.04)] transition " +
+  "placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100 " +
   "disabled:cursor-not-allowed disabled:bg-slate-50 aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-100";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...props },
   ref,
 ) {
-  return <input ref={ref} className={cn(controlClasses, "h-10", className)} {...props} />;
+  return <input ref={ref} className={cn(controlClasses, "h-11", className)} {...props} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
@@ -24,7 +24,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   ref,
 ) {
   return (
-    <select ref={ref} className={cn(controlClasses, "h-10 pr-8", className)} {...props}>
+    <select ref={ref} className={cn(controlClasses, "h-11 pr-8", className)} {...props}>
       {children}
     </select>
   );
@@ -46,7 +46,7 @@ export function Field({ label, error, hint, required, className, children }: Fie
   const describedBy = [hint ? `${id}-hint` : null, message ? `${id}-error` : null].filter(Boolean).join(" ");
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="block text-sm font-semibold text-slate-700">
         {label}
         {required && (
           <span className="ml-0.5 text-red-600" aria-hidden>

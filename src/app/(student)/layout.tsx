@@ -9,20 +9,20 @@ import { initials } from "@/lib/utils";
 export default async function StudentLayout({ children }: LayoutProps<"/">) {
   const user = await requireStudent();
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
+    <div className="app-backdrop flex min-h-screen flex-col">
+      <header className="sticky top-0 z-30 border-b border-slate-200/60 bg-white/70 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link href="/dashboard" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-            <BrandLogo size={32} />
+            <BrandLogo size={34} />
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium leading-tight text-slate-900">{user.fullName}</p>
+              <p className="text-sm font-semibold leading-tight text-slate-900">{user.fullName}</p>
               <p className="text-xs text-slate-500">{user.batchName ?? "No class assigned"}</p>
             </div>
             <span
               aria-hidden
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 text-sm font-bold text-white shadow-[var(--shadow-glow)] ring-2 ring-white"
             >
               {initials(user.fullName)}
             </span>
@@ -33,12 +33,12 @@ export default async function StudentLayout({ children }: LayoutProps<"/">) {
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         {children}
       </main>
-      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-        {brand.name}
+      <footer className="py-8 text-center text-xs text-slate-400">
+        <span className="font-medium text-slate-500">{brand.name}</span>
         {brand.supportEmail && (
           <>
             {" · "}
-            <a href={`mailto:${brand.supportEmail}`} className="hover:underline">
+            <a href={`mailto:${brand.supportEmail}`} className="hover:text-brand hover:underline">
               {brand.supportEmail}
             </a>
           </>

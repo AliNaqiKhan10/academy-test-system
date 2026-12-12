@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeTestStatus, phaseProgress, tabForStatus, type StatusInput } from "@/lib/status";
-import { formatDuration, formatTime, formatTimeRange, timeToMinutes, zonedNow } from "@/lib/datetime";
+import { dateParts, formatDuration, formatTime, formatTimeRange, greetingFor, timeToMinutes, zonedNow } from "@/lib/datetime";
 
 // Asia/Karachi is UTC+5 with no daylight saving.
 const karachi = (iso: string) => new Date(`${iso}+05:00`);
@@ -109,5 +109,16 @@ describe("time formatting", () => {
     expect(formatTimeRange("08:00", 90)).toBe("8:00 AM - 9:30 AM");
     expect(formatDuration(90)).toBe("1 hr 30 min");
     expect(formatDuration(45)).toBe("45 min");
+  });
+});
+
+describe("dateParts and greetingFor", () => {
+  it("splits a date for the calendar tile without shifting the day", () => {
+    expect(dateParts("2026-12-12")).toEqual({ weekday: "Sat", day: "12", month: "Dec" });
+  });
+  it("greets by time of day", () => {
+    expect(greetingFor(9 * 60)).toBe("Good morning");
+    expect(greetingFor(14 * 60)).toBe("Good afternoon");
+    expect(greetingFor(19 * 60)).toBe("Good evening");
   });
 });

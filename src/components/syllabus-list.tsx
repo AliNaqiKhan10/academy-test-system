@@ -28,7 +28,7 @@ export function SyllabusList({
             dir={rtl ? "rtl" : "ltr"}
             lang={rtl ? "ur" : undefined}
             className={cn(
-              "rounded-md bg-slate-100 px-2 py-1 text-sm text-slate-700",
+              "rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-[0.8125rem] font-medium text-slate-700",
               rtl && "font-urdu text-[0.95rem]",
             )}
           >

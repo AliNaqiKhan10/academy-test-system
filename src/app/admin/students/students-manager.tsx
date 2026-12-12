@@ -55,7 +55,7 @@ export function StudentsManager({ rows, batches, total }: { rows: StudentRowView
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[48rem] text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="border-b border-slate-100 bg-slate-50/70 text-[0.7rem] uppercase tracking-wider text-slate-500">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">Name</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Class</th>
@@ -66,7 +66,7 @@ export function StudentsManager({ rows, batches, total }: { rows: StudentRowView
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {rows.map((row) => (
-                  <tr key={row.id} className={cn("hover:bg-slate-50/60", !row.is_active && "bg-slate-50/80 text-slate-500")}>
+                  <tr key={row.id} className={cn("transition-colors hover:bg-brand-50/40", !row.is_active && "bg-slate-50/80 text-slate-500")}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800" aria-hidden>

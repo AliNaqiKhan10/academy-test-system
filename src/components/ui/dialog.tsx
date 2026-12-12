@@ -45,17 +45,17 @@ export function Dialog({
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] rounded-xl bg-white p-0 shadow-2xl backdrop:bg-slate-900/50 backdrop:backdrop-blur-sm",
+        "m-auto w-[calc(100%-2rem)] rounded-3xl border border-slate-200/70 bg-white p-0 shadow-2xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm open:animate-rise",
         size === "sm" && "max-w-sm",
         size === "md" && "max-w-lg",
         size === "lg" && "max-w-3xl",
       )}
     >
       {open && (
-        <div className="max-h-[85vh] overflow-y-auto p-5 sm:p-6">
+        <div className="max-h-[85vh] overflow-y-auto p-6 sm:p-7">
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <h2 id={titleId} className="text-lg font-semibold text-slate-900">
+              <h2 id={titleId} className="text-2xl font-semibold text-slate-900">
                 {title}
               </h2>
               {description && (

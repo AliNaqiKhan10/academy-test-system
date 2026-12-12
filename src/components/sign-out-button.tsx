@@ -5,7 +5,7 @@ import { LogOut } from "lucide-react";
 import { signOut } from "@/app/(auth)/actions";
 import { cn } from "@/lib/utils";
 
-function Submit({ compact }: { compact?: boolean }) {
+function Submit({ compact, className }: { compact?: boolean; className?: string }) {
   const { pending } = useFormStatus();
   return (
     <button
@@ -15,6 +15,7 @@ function Submit({ compact }: { compact?: boolean }) {
         "inline-flex items-center gap-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-60",
         compact ? "h-9 w-9 justify-center" : "h-9 px-3",
+        className,
       )}
       aria-label="Sign out"
     >
@@ -24,10 +25,10 @@ function Submit({ compact }: { compact?: boolean }) {
   );
 }
 
-export function SignOutButton({ compact }: { compact?: boolean }) {
+export function SignOutButton({ compact, className }: { compact?: boolean; className?: string }) {
   return (
     <form action={signOut}>
-      <Submit compact={compact} />
+      <Submit compact={compact} className={className} />
     </form>
   );
 }

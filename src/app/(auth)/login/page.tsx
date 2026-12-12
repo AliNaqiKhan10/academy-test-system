@@ -17,8 +17,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Sign in</h1>
-      <p className="mt-1 text-sm text-slate-500">Use the email and password given to you by the academy.</p>
+      <h1 className="text-3xl font-semibold text-slate-900">Welcome back</h1>
+      <p className="mt-1 text-sm text-slate-500">Sign in with the email and password the academy gave you.</p>
       {notice && (
         <Alert tone={notice.tone} className="mt-6">
           {notice.text}

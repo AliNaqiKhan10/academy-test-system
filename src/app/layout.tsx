@@ -1,14 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
-import { Geist, Geist_Mono, Noto_Nastaliq_Urdu } from "next/font/google";
+import { Fraunces, Geist_Mono, Noto_Nastaliq_Urdu, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import { brand } from "@/config/brand";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const body = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], display: "swap" });
+const display = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], axes: ["opsz", "SOFT"], display: "swap" });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 const urdu = Noto_Nastaliq_Urdu({
-  variable: "--font-urdu",
+  variable: "--font-nastaliq",
   subsets: ["arabic"],
   weight: ["400", "600"],
   display: "swap",
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${urdu.variable} h-full antialiased`}
+      className={`${body.variable} ${display.variable} ${geistMono.variable} ${urdu.variable} h-full antialiased`}
       style={{ "--brand": brand.primaryColor } as CSSProperties}
     >
       <body className="flex min-h-full flex-col font-sans">
@@ -50,7 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         {children}
-        <Toaster richColors position="top-right" closeButton />
+        <Toaster richColors position="top-right" closeButton toastOptions={{ className: "font-sans" }} />
       </body>
     </html>
   );

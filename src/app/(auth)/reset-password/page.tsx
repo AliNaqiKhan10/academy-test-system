@@ -8,7 +8,7 @@ export default async function ResetPasswordPage() {
   const user = await requireUser();
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Choose a new password</h1>
+      <h1 className="text-3xl font-semibold text-slate-900">Choose a new password</h1>
       <p className="mt-1 text-sm text-slate-500">
         Signed in as <span className="font-medium text-slate-700">{user.email}</span>. Set a password only you
         know.

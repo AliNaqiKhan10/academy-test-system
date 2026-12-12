@@ -76,7 +76,7 @@ export function CatalogManager<T extends Row>({
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="border-b border-slate-100 bg-slate-50/70 text-[0.7rem] uppercase tracking-wider text-slate-500">
                 <tr>
                   {columns.map((column) => (
                     <th key={column.header} scope="col" className={`px-4 py-3 font-semibold ${column.className ?? ""}`}>
@@ -90,7 +90,7 @@ export function CatalogManager<T extends Row>({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50/60">
+                  <tr key={row.id} className="transition-colors hover:bg-brand-50/40">
                     {columns.map((column) => (
                       <td key={column.header} className={`px-4 py-3 ${column.className ?? ""}`}>
                         {column.cell(row)}

@@ -32,10 +32,10 @@ export function FilterBar({ filters, search }: { filters: FilterDef[]; search?: 
   const active = filters.some((f) => params.get(f.name)) || (search && params.get(search.name));
 
   return (
-    <div className={cn("mb-4 flex flex-wrap items-end gap-3 transition-opacity", pending && "opacity-60")}>
+    <div className={cn("mb-5 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200/70 bg-white/80 p-3 shadow-[var(--shadow-soft)] backdrop-blur transition-opacity", pending && "opacity-60")}>
       {search && (
         <label className="min-w-48 flex-1">
-          <span className="mb-1 block text-xs font-medium text-slate-500">Search</span>
+          <span className="mb-1 block text-xs font-semibold text-slate-500">Search</span>
           <input
             type="search"
             key={params.get(search.name) ?? ""}
@@ -49,13 +49,13 @@ export function FilterBar({ filters, search }: { filters: FilterDef[]; search?: 
                 update(search.name, event.currentTarget.value.trim());
               }
             }}
-            className="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm shadow-sm placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-200"
+            className="block h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
           />
         </label>
       )}
       {filters.map((filter) => (
         <label key={filter.name} className="min-w-36 flex-1 sm:flex-none">
-          <span className="mb-1 block text-xs font-medium text-slate-500">{filter.label}</span>
+          <span className="mb-1 block text-xs font-semibold text-slate-500">{filter.label}</span>
           <Select value={params.get(filter.name) ?? ""} onChange={(event) => update(filter.name, event.target.value)}>
             <option value="">{filter.allLabel ?? "All"}</option>
             {filter.options.map((option) => (
