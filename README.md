@@ -21,8 +21,8 @@ Built with **Next.js 16 (App Router) · TypeScript (strict) · Tailwind CSS v4 �
 - A test detail page shows date, time, duration, marks, phase, syllabus and instructions.
 - Status is computed in **Asia/Karachi** time:
   - **Upcoming:** the test date is in the future.
-  - **Today:** the test is today and hasn't ended yet.
-  - **Done:** the date has passed, or today's test has ended.
+  - **Today:** the test is today, until 2 hours after its start time.
+  - **Done:** the date has passed, or 2 hours have passed since today's start time.
 
   An admin can override the status with Done, Cancelled or Postponed, plus an optional note.
 - Pages update live when an admin changes something (Supabase Realtime), and also refresh on tab focus and every 5 minutes.
@@ -217,7 +217,7 @@ Each client should get **their own Supabase project and Vercel project**: the sy
 
 `supabase/seed.sql` transcribes the two source spreadsheets ("test session class 9" and "class 10 test session"):
 - Dates run from 26 Oct 2026 to 26 Feb 2027.
-- The sheets don't include times or marks, so every test uses **08:00, 60 minutes, 50 marks**. Change these per test in the admin panel.
+- The sheets don't include times or marks, so every test uses **4:00 PM, 60 minutes, 50 marks**. Change these per test in the admin panel.
 - Rows with an empty syllabus show "Syllabus to be announced", e.g. Maths from Phase 6 onwards.
 - The sheet's "Comp/Bio" column becomes one subject, "Computer / Biology".
 - Urdu syllabus text was transcribed by hand from the sheets. Please proof-read it in the admin panel before going live.

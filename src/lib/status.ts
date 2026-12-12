@@ -4,6 +4,9 @@ import { timeToMinutes, zonedNow } from "@/lib/datetime";
 export const MANUAL_STATUSES = ["done", "cancelled", "postponed"] as const;
 export type ManualStatus = (typeof MANUAL_STATUSES)[number];
 
+/** A test counts as done this many minutes after its start time. */
+export const DONE_AFTER_START_MINUTES = 120;
+
 export type TestStatus = "upcoming" | "today" | "done" | "cancelled" | "postponed";
 
 export interface StatusInput {
@@ -20,8 +23,9 @@ export interface StatusInput {
  *
  * 1. A manual status set by an admin always wins.
  * 2. Future date -> upcoming; past date -> done.
- * 3. Today: "today" until the test ends (start + duration), then "done".
- *    Without a start time, the test stays "today" for the whole day.
+ * 3. Today: "today" until DONE_AFTER_START_MINUTES (2 hours) after the
+ *    start time, then "done". Without a start time, the test stays "today"
+ *    for the whole day.
  */
 export function computeTestStatus(test: StatusInput, now: Date = new Date()): TestStatus {
   if (test.manualStatus) return test.manualStatus;
@@ -32,8 +36,7 @@ export function computeTestStatus(test: StatusInput, now: Date = new Date()): Te
 
   const start = timeToMinutes(test.startTime);
   if (start === null) return "today";
-  const end = start + Math.max(test.durationMinutes ?? 0, 0);
-  return current.minutes >= end ? "done" : "today";
+  return current.minutes >= start + DONE_AFTER_START_MINUTES ? "done" : "today";
 }
 
 export const STATUS_LABELS: Record<TestStatus, string> = {

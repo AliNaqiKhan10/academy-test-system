@@ -24,7 +24,7 @@ export default async function NewTestPage() {
             batch_id: null,
             title: null,
             test_date: zonedNow().date,
-            start_time: "08:00",
+            start_time: "16:00",
             duration_minutes: 60,
             total_marks: 50,
             instructions: null,

@@ -28,13 +28,22 @@ describe("computeTestStatus", () => {
     expect(computeTestStatus(base, karachi("2026-12-13T00:00:00"))).toBe("done");
   });
 
-  it("is today before and during the test", () => {
+  it("is today until 2 hours after the start time", () => {
     expect(computeTestStatus(base, karachi("2026-12-12T07:00:00"))).toBe("today");
-    expect(computeTestStatus(base, karachi("2026-12-12T08:59:00"))).toBe("today");
+    // Still today after the 60-minute duration: only the 2-hour rule counts.
+    expect(computeTestStatus(base, karachi("2026-12-12T09:30:00"))).toBe("today");
+    expect(computeTestStatus(base, karachi("2026-12-12T09:59:00"))).toBe("today");
   });
 
-  it("is done once the test has ended today", () => {
-    expect(computeTestStatus(base, karachi("2026-12-12T09:00:00"))).toBe("done");
+  it("is done 2 hours after the start time, whatever the duration", () => {
+    expect(computeTestStatus(base, karachi("2026-12-12T10:00:00"))).toBe("done");
+    expect(computeTestStatus({ ...base, durationMinutes: 180 }, karachi("2026-12-12T10:00:00"))).toBe("done");
+  });
+
+  it("uses a 4 PM test's own time", () => {
+    const fourPm = { ...base, startTime: "16:00:00" };
+    expect(computeTestStatus(fourPm, karachi("2026-12-12T17:59:00"))).toBe("today");
+    expect(computeTestStatus(fourPm, karachi("2026-12-12T18:00:00"))).toBe("done");
   });
 
   it("stays today all day when no start time is set", () => {

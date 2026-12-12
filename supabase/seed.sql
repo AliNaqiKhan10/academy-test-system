@@ -3,7 +3,7 @@
 -- Source: "test session class 9.xlsx" and "class 10 test session.xlsx".
 --
 -- Times, durations and marks are not in the source sheets, so every test uses
--- the agreed defaults: 08:00, 60 minutes, 50 marks. Edit them in the admin panel.
+-- the agreed defaults: 16:00 (4 PM), 60 minutes, 50 marks. Edit them in the admin panel.
 -- Rows with an empty syllabus in the source have no topics ("to be announced").
 --
 -- Safe to re-run: existing batches/phases/subjects are kept and a test is only
@@ -279,7 +279,7 @@ begin
     insert into public.tests
       (phase_id, subject_id, batch_id, test_date, start_time, duration_minutes, total_marks, instructions)
     values
-      (v_phase_id, v_subject_id, v_batch_id, r.test_date::date, '08:00', 60, 50, v_instructions)
+      (v_phase_id, v_subject_id, v_batch_id, r.test_date::date, '16:00', 60, 50, v_instructions)
     returning id into v_test_id;
 
     insert into public.syllabus_topics (test_id, title, sort_order)
