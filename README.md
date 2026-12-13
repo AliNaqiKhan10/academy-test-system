@@ -27,6 +27,7 @@ Built with **Next.js 16 (App Router) · TypeScript (strict) · Tailwind CSS v4 �
   An admin can override the status with Done, Cancelled or Postponed, plus an optional note.
 - Pages update live when an admin changes something (Supabase Realtime), and also refresh on tab focus and every 5 minutes.
 - Urdu syllabus text renders right-to-left in a Nastaliq font.
+- **Results:** a card per phase with percentage and grade, and a result card per phase showing subject marks, grade, class position and pass/fail. The card can be downloaded as a PDF or printed.
 
 **Admins**
 - Overview: today's tests, the next 7 days, session progress and active students.
@@ -37,6 +38,10 @@ Built with **Next.js 16 (App Router) · TypeScript (strict) · Tailwind CSS v4 �
   - Create an account with a temporary password or an email invite.
   - Edit details and class, deactivate or reactivate, and reset passwords.
   - Promote staff to admin.
+- Results:
+  - A marks grid for one class and phase that you can edit like a spreadsheet (number, `A` for absent, empty for not taken), with class average, pass count and top student.
+  - Class lists: students who get results, with or without a login. Linking a login lets that student see their own results.
+  - Any student's result card, as a PDF download or a print.
 - Confirmation dialogs for destructive actions and toast notifications for every result.
 
 **Security**
@@ -116,6 +121,7 @@ Useful scripts:
    2. `supabase/migrations/20261212000200_auth_and_rls.sql`
    3. `supabase/migrations/20261212000300_realtime.sql`
    4. `supabase/migrations/20261212000400_syllabus_function.sql`
+   5. `supabase/migrations/20261213000500_results.sql`
    5. `supabase/seed.sql`: sample data for Class 9 and Class 10 (176 tests). Skip this for a client who starts empty.
    6. *(Optional)* `supabase/tests/rls_smoke_test.sql`. It should print `RLS smoke test passed` and changes nothing.
 
@@ -206,11 +212,14 @@ Each client should get **their own Supabase project and Vercel project**: the sy
 | `subjects` | Subjects with a display color. |
 | `tests` | Date, time, duration, marks, instructions, phase, subject, class (`NULL` = every class) and an optional status override. |
 | `syllabus_topics` | Ordered syllabus lines per test. |
+| `students` | Class lists for results. A row can exist before the student has a login; `profile_id` links it to one. |
+| `marks` | One row per student per test: obtained marks or absent. |
 | `login_attempts` | Hashed rate-limit keys (no emails or IPs stored). |
 
 **What RLS allows:**
 - Students can **only read**: their own profile and class, phases and subjects, and tests (and syllabus) for their class or for all classes.
 - Deactivated users see nothing.
+- Students read only **their own** class-list row and marks. Class position comes from `phase_position()`, which returns their rank without revealing anyone else's marks.
 - Only admins can insert, update or delete. The PGlite tests in `tests/rls.test.ts` cover these rules.
 
 ### About the seed data
@@ -231,4 +240,6 @@ Each client should get **their own Supabase project and Vercel project**: the sy
 - **Deactivating a user** bans them in Supabase Auth immediately, and RLS blocks their data at once. A browser tab that is already open keeps its rendered page until the next request.
 - **Status times:** status uses Asia/Karachi time (`APP_TIMEZONE` in `src/config/brand.ts`). Test times are entered as local Pakistan time.
 - **Rate limiting** fails open: if the database check errors, sign-in continues (Supabase Auth's own limits still apply). Logs show `[rate-limit]` when this happens.
-- **No marks or results:** this system manages schedules and syllabus only, not grades.
+- **Result rules:** absent counts as 0 out of the test's total; an empty cell (subject not taken) is left out of the total. Pass mark is 33%; grades are A+ 80, A 70, B 60, C 50, D 40, E 33, F below. Change them in `src/lib/results.ts` (and `phase_position()` for the absent rule).
+- **PDF fonts:** the downloaded PDF uses standard fonts, so non-Latin characters in names show as `?`. Printing from the browser shows them correctly.
+- **Real marks are not in git:** imports with student names and marks go in `supabase/private/`, which is git-ignored.

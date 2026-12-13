@@ -5,7 +5,7 @@
  * small Supabase stub (auth.users, auth.uid(), API roles), then checks what
  * each kind of user can read and write.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite, type Transaction } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -312,5 +312,135 @@ describe("login rate limiting", () => {
       return out;
     });
     expect(results).toEqual([true, true, true, false, true]);
+  });
+});
+
+describe("results (class lists and marks)", () => {
+  let s9: string; // linked to STUDENT_9
+  let s9other: string; // classmate without a login
+  let s10: string; // linked to STUDENT_10
+  let c9Test: string; // a Class 9 test (30 marks)
+
+  beforeAll(async () => {
+    const ins = async (batch: string, name: string, profile: string | null) =>
+      (
+        await db.query<{ id: string }>(
+          `insert into public.students (batch_id, full_name, profile_id) values ($1, $2, $3) returning id`,
+          [batch, name, profile],
+        )
+      ).rows[0].id;
+    s9 = await ins(class9Id, "Student Nine", STUDENT_9);
+    s9other = await ins(class9Id, "Classmate", null);
+    s10 = await ins(class10Id, "Student Ten", STUDENT_10);
+    c9Test = (
+      await db.query<{ id: string }>(
+        `select t.id from public.tests t join public.phases p on p.id = t.phase_id
+         join public.subjects s on s.id = t.subject_id
+         where t.batch_id = $1 and p.code = 'T1' and s.code = 'ENG'`,
+        [class9Id],
+      )
+    ).rows[0].id;
+    await db.query(
+      `insert into public.marks (test_id, student_id, obtained) values ($1, $2, 21), ($1, $3, 27)`,
+      [c9Test, s9, s9other],
+    );
+  });
+
+  it("lets a student read only their own record and marks", async () => {
+    const seen = await as("authenticated", STUDENT_9, async (tx) => ({
+      students: (await tx.query<{ id: string }>(`select id from public.students`)).rows.map((r) => r.id),
+      marks: (await tx.query<{ obtained: string }>(`select obtained from public.marks`)).rows.map((r) => Number(r.obtained)),
+    }));
+    expect(seen.students).toEqual([s9]);
+    expect(seen.marks).toEqual([21]);
+  });
+
+  it("shows nothing to a student with no linked record, or to anon", async () => {
+    expect(await as("authenticated", STUDENT_10, (tx) => count(tx, `select 1 from public.marks`))).toBe(0);
+    expect(await as("authenticated", SNEAKY, (tx) => count(tx, `select 1 from public.students`))).toBe(0);
+    await expectDenied("anon", null, `select * from public.marks`);
+  });
+
+  it("stops students from changing marks or links", async () => {
+    await expectDenied("authenticated", STUDENT_9, `insert into public.marks (test_id, student_id, obtained) values ($1, $2, 30)`, [c9Test, s9]);
+    const changed = await as("authenticated", STUDENT_9, async (tx) => ({
+      marks: (await tx.query(`update public.marks set obtained = 30`)).affectedRows,
+      link: (await tx.query(`update public.students set profile_id = $1 where id = $2`, [STUDENT_9, s9other])).affectedRows,
+    }));
+    expect(changed).toEqual({ marks: 0, link: 0 });
+    await expect(as("authenticated", STUDENT_9, (tx) => tx.query(`select public.save_marks('[]'::jsonb)`))).rejects.toThrow(
+      /only admins/i,
+    );
+  });
+
+  it("lets admins save a grid: numbers, absent and clearing", async () => {
+    const result = await as("authenticated", ADMIN, async (tx) => {
+      await tx.query(`select public.save_marks($1::jsonb)`, [
+        JSON.stringify([
+          { student_id: s9, test_id: c9Test, obtained: 25.5, absent: false },
+          { student_id: s9other, test_id: c9Test, obtained: null, absent: false },
+        ]),
+      ]);
+      await tx.query(`select public.save_marks($1::jsonb)`, [
+        JSON.stringify([{ student_id: s9other, test_id: c9Test, obtained: null, absent: true }]),
+      ]);
+      return (
+        await tx.query<{ student_id: string; obtained: string | null; is_absent: boolean }>(
+          `select student_id, obtained, is_absent from public.marks where test_id = $1 order by is_absent`,
+          [c9Test],
+        )
+      ).rows;
+    });
+    expect(result).toEqual([
+      { student_id: s9, obtained: "25.50", is_absent: false },
+      { student_id: s9other, obtained: null, is_absent: true },
+    ]);
+  });
+
+  it("rejects marks above the total or for another class", async () => {
+    await expect(
+      as("authenticated", ADMIN, (tx) => tx.query(`insert into public.marks (test_id, student_id, obtained) values ($1, $2, 31)`, [c9Test, s9])),
+    ).rejects.toThrow(/cannot be more than the total/i);
+    await expect(
+      as("authenticated", ADMIN, (tx) => tx.query(`insert into public.marks (test_id, student_id, obtained) values ($1, $2, 10)`, [c9Test, s10])),
+    ).rejects.toThrow(/not in the class/i);
+    await expect(
+      as("authenticated", ADMIN, (tx) => tx.query(`update public.tests set total_marks = 20 where id = $1`, [c9Test])),
+    ).rejects.toThrow(/already have more than 20/i);
+  });
+
+  it("tells a student their class position but nothing about classmates", async () => {
+    const t1 = (await db.query<{ id: string }>(`select id from public.phases where code = 'T1'`)).rows[0].id;
+    const position = (user: string, student: string) =>
+      as("authenticated", user, async (tx) =>
+        (await tx.query<{ class_position: number; ranked: number }>(`select * from public.phase_position($1, $2)`, [student, t1])).rows,
+      );
+    // Student Nine has 21/30 (70%), the classmate 27/30 (90%).
+    expect(await position(STUDENT_9, s9)).toEqual([{ class_position: 2, ranked: 2 }]);
+    expect(await position(STUDENT_9, s9other)).toEqual([]);
+    expect(await position(STUDENT_10, s9)).toEqual([]);
+    expect(await position(ADMIN, s9other)).toEqual([{ class_position: 1, ranked: 2 }]);
+  });
+
+  it("hides marks once the student's login is deactivated", async () => {
+    await db.query(`update public.profiles set is_active = false where id = $1`, [STUDENT_9]);
+    try {
+      expect(await as("authenticated", STUDENT_9, (tx) => count(tx, `select 1 from public.marks`))).toBe(0);
+    } finally {
+      await db.query(`update public.profiles set is_active = true where id = $1`, [STUDENT_9]);
+    }
+  });
+});
+
+const PRIVATE_IMPORT = "supabase/private/import_marks_t1_t4.sql";
+describe.skipIf(!existsSync(join(root, PRIVATE_IMPORT)))("private marks import", () => {
+  it("matches every mark to a test and a student, and can be re-run", async () => {
+    await db.exec(read(PRIVATE_IMPORT));
+    await db.exec(read(PRIVATE_IMPORT));
+    const rows = await db.query<{ n: number; students: number }>(
+      `select count(*)::int n, count(distinct student_id)::int students from public.marks m
+       join public.students s on s.id = m.student_id where s.profile_id is null and s.full_name <> 'Classmate'`,
+    );
+    expect(rows.rows[0]).toEqual({ n: 418, students: 26 });
   });
 });

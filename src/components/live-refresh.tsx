@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-const TABLES = ["tests", "syllabus_topics", "phases", "subjects"] as const;
+const TABLES = ["tests", "syllabus_topics", "phases", "subjects", "marks"] as const;
 /** Statuses change with the clock (Today -> Done), so refresh periodically too. */
 const PERIODIC_REFRESH_MS = 5 * 60 * 1000;
 

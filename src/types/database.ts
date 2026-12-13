@@ -66,6 +66,25 @@ export type SyllabusTopicRow = {
   created_at: string;
 };
 
+/** A class-list entry used for results. May exist before the student has a login. */
+export type StudentRow = Timestamps & {
+  id: string;
+  batch_id: string;
+  full_name: string;
+  roll_number: string | null;
+  profile_id: string | null;
+  is_active: boolean;
+};
+
+export type MarkRow = Timestamps & {
+  id: string;
+  test_id: string;
+  student_id: string;
+  obtained: number | null;
+  is_absent: boolean;
+  updated_by: string | null;
+};
+
 type Rel<Name extends string, Column extends string, Target extends string> = {
   foreignKeyName: Name;
   columns: [Column];
@@ -102,6 +121,19 @@ export type Database = {
         "test_id" | "title",
         [Rel<"syllabus_topics_test_id_fkey", "test_id", "tests">]
       >;
+      students: Table<
+        StudentRow,
+        "batch_id" | "full_name",
+        [
+          Rel<"students_batch_id_fkey", "batch_id", "batches">,
+          Rel<"students_profile_id_fkey", "profile_id", "profiles">,
+        ]
+      >;
+      marks: Table<
+        MarkRow,
+        "test_id" | "student_id",
+        [Rel<"marks_test_id_fkey", "test_id", "tests">, Rel<"marks_student_id_fkey", "student_id", "students">]
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -111,6 +143,15 @@ export type Database = {
         Returns: boolean;
       };
       clear_login_attempts: { Args: { p_key: string }; Returns: undefined };
+      save_marks: {
+        Args: { p_entries: { student_id: string; test_id: string; obtained: number | null; absent: boolean }[] };
+        Returns: number;
+      };
+      phase_position: {
+        Args: { p_student_id: string; p_phase_id: string };
+        Returns: { class_position: number; ranked: number }[];
+      };
+      current_student_id: { Args: Record<string, never>; Returns: string | null };
       replace_syllabus_topics: { Args: { p_test_id: string; p_topics: string[] }; Returns: undefined };
     };
     Enums: { user_role: UserRole; test_manual_status: ManualStatusDb };

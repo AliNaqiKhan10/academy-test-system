@@ -9,8 +9,8 @@ import { initials } from "@/lib/utils";
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const user = await requireAdmin();
   return (
-    <div className="app-backdrop min-h-screen lg:grid lg:grid-cols-[16.5rem_1fr]">
-      <aside className="brand-gradient sticky top-0 hidden h-screen overflow-hidden text-white lg:flex lg:flex-col">
+    <div className="app-backdrop min-h-screen lg:grid lg:grid-cols-[16.5rem_1fr] print:block print:bg-white">
+      <aside className="brand-gradient sticky top-0 hidden h-screen print:!hidden overflow-hidden text-white lg:flex lg:flex-col">
         <div aria-hidden className="dot-grid absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_40%)]" />
         <div className="relative flex h-20 items-center gap-3 px-5">
           <Link
@@ -44,14 +44,14 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 border-b border-slate-200/60 bg-white/75 backdrop-blur-xl lg:hidden">
+        <header className="sticky top-0 z-30 border-b border-slate-200/60 bg-white/75 backdrop-blur-xl lg:hidden print:hidden">
           <div className="flex h-14 items-center justify-between px-4">
             <BrandLogo size={28} />
             <SignOutButton compact />
           </div>
           <AdminNav orientation="horizontal" />
         </header>
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10 print:p-0">
           {children}
         </main>
       </div>

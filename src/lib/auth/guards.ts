@@ -14,7 +14,7 @@ const GUEST_ONLY = ["/login", "/forgot-password"];
 /** Auth flow endpoints (email links). Always allowed. */
 const ALWAYS_ALLOWED = ["/auth"];
 const ADMIN_AREA = "/admin";
-const STUDENT_AREAS = ["/dashboard", "/tests"];
+const STUDENT_AREAS = ["/dashboard", "/tests", "/results"];
 const RESET_PASSWORD = "/reset-password";
 
 const matches = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);

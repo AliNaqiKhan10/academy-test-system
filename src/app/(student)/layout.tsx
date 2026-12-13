@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NavigationTracker } from "@/components/back-link";
+import { StudentNav } from "@/components/student-nav";
 import { BrandLogo } from "@/components/brand-logo";
 import { LiveRefresh } from "@/components/live-refresh";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -10,12 +11,15 @@ import { initials } from "@/lib/utils";
 export default async function StudentLayout({ children }: LayoutProps<"/">) {
   const user = await requireStudent();
   return (
-    <div className="app-backdrop flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-slate-200/60 bg-white/70 backdrop-blur-xl">
+    <div className="app-backdrop flex min-h-screen flex-col print:bg-white">
+      <header className="sticky top-0 z-30 border-b border-slate-200/60 bg-white/70 backdrop-blur-xl print:hidden">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link href="/dashboard" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-            <BrandLogo size={34} />
-          </Link>
+          <div className="flex items-center gap-3 sm:gap-6">
+            <Link href="/dashboard" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              <BrandLogo size={34} />
+            </Link>
+            <StudentNav />
+          </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold leading-tight text-slate-900">{user.fullName}</p>
@@ -31,10 +35,10 @@ export default async function StudentLayout({ children }: LayoutProps<"/">) {
           </div>
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8 print:p-0">
         {children}
       </main>
-      <footer className="py-8 text-center text-xs text-slate-400">
+      <footer className="py-8 text-center text-xs text-slate-400 print:hidden">
         <span className="font-medium text-slate-500">{brand.name}</span>
         {brand.supportEmail && (
           <>

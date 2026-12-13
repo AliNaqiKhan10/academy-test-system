@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarRange, GraduationCap, LayoutDashboard, Layers, Users } from "lucide-react";
+import { Award, BookOpen, CalendarRange, GraduationCap, LayoutDashboard, Layers, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const ADMIN_NAV = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/tests", label: "Tests", icon: CalendarRange },
+  { href: "/admin/results", label: "Results", icon: Award },
   { href: "/admin/phases", label: "Phases", icon: Layers },
   { href: "/admin/subjects", label: "Subjects", icon: BookOpen },
   { href: "/admin/classes", label: "Classes", icon: GraduationCap },

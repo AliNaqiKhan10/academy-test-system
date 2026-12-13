@@ -195,3 +195,37 @@ export const setActiveSchema = z.object({
   id: uuid("Invalid student"),
   active: z.enum(["true", "false"]).transform((v) => v === "true"),
 });
+
+// ---------- Results ----------------------------------------------------------
+
+/** A class-list entry (a student who gets results, with or without a login). */
+export const classListStudentSchema = z.object({
+  id: optionalUuid,
+  batch_id: uuid("Select a class"),
+  full_name: requiredText("Name", 120),
+  roll_number: optionalText("Roll number", 40),
+  profile_id: optionalUuid,
+});
+
+const markEntry = z.object({
+  student_id: z.uuid(),
+  test_id: z.uuid(),
+  obtained: z.number().min(0).max(1000).multipleOf(0.01).nullable(),
+  absent: z.boolean(),
+});
+
+/** Sent as JSON in one form field, since a marks grid has hundreds of cells. */
+export const saveMarksSchema = z.object({
+  entries: z
+    .string()
+    .max(500_000)
+    .transform((value, ctx) => {
+      try {
+        return JSON.parse(value) as unknown;
+      } catch {
+        ctx.addIssue({ code: "custom", message: "Invalid marks data" });
+        return z.NEVER;
+      }
+    })
+    .pipe(z.array(markEntry).min(1, "Nothing to save").max(2000, "Too many changes at once")),
+});

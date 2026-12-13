@@ -94,3 +94,22 @@ h2 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Printing (result cards): A4, keep background colours, no app chrome. */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: white !important;
+  }
+
+  .result-card {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    break-inside: avoid;
+  }
+}

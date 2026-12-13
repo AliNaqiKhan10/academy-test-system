@@ -31,6 +31,8 @@ describe("routeAccess: students", () => {
   it("can use the student area", () => {
     expect(routeAccess("/dashboard", student)).toEqual(next);
     expect(routeAccess("/tests/abc", student)).toEqual(next);
+    expect(routeAccess("/results", student)).toEqual(next);
+    expect(routeAccess("/results/abc", student)).toEqual(next);
   });
   it("are blocked from the admin area", () => {
     expect(routeAccess("/admin", student)).toEqual(go("/dashboard"));
@@ -52,6 +54,7 @@ describe("routeAccess: admins", () => {
   });
   it("are sent to the admin area from student pages and guest pages", () => {
     expect(routeAccess("/dashboard", admin)).toEqual(go("/admin"));
+    expect(routeAccess("/results/abc", admin)).toEqual(go("/admin"));
     expect(routeAccess("/login", admin)).toEqual(go("/admin"));
     expect(routeAccess("/", admin)).toEqual(go("/admin"));
   });
