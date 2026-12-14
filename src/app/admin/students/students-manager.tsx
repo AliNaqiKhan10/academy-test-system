@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 import { KeyRound, Pencil, Power, UserPlus, Users } from "lucide-react";
 import { ConfirmAction } from "@/components/admin/confirm-action";
@@ -157,14 +156,12 @@ export function StudentsManager({ rows, batches, total }: { rows: StudentRowView
 }
 
 function StudentForm({ row, batches, onDone }: { row: StudentRowView | null; batches: Batch[]; onDone: () => void }) {
-  const router = useRouter();
   const [state, action, pending] = useActionState(row ? updateStudent : createStudent, null);
   const [mode, setMode] = useState<"password" | "invite">("password");
   const [role, setRole] = useState<UserRole>(row?.role ?? "student");
   const errors = state?.fieldErrors ?? {};
   useActionFeedback(state, () => {
     onDone();
-    router.refresh();
   });
 
   return (

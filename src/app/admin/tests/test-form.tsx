@@ -42,7 +42,6 @@ export function TestForm({ catalog, initial }: { catalog: Catalog; initial: Test
 
   useActionFeedback(state, () => {
     router.push("/admin/tests");
-    router.refresh();
   });
 
   const topics = parseTopics(topicsText);

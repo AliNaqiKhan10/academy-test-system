@@ -14,13 +14,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
 export default async function AdminResultCardPage({ searchParams }: PageProps<"/admin/results/card">) {
-  await requireAdmin();
   const params = await searchParams;
   const studentId = one(params.student);
   const phaseId = one(params.phase);
   if (!UUID.test(studentId) || !UUID.test(phaseId)) notFound();
 
-  const data = await loadResultCard(studentId, phaseId);
+  const [, data] = await Promise.all([requireAdmin(), loadResultCard(studentId, phaseId)]);
   if (!data) notFound();
 
   return (

@@ -8,8 +8,7 @@ import { TestForm } from "../test-form";
 export const metadata: Metadata = { title: "New test" };
 
 export default async function NewTestPage() {
-  await requireAdmin();
-  const catalog = await listCatalog();
+  const [, catalog] = await Promise.all([requireAdmin(), listCatalog()]);
   const ready = catalog.phases.length > 0 && catalog.subjects.length > 0;
 
   return (

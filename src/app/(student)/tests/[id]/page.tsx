@@ -17,10 +17,9 @@ export async function generateMetadata({ params }: PageProps<"/tests/[id]">): Pr
 }
 
 export default async function TestDetailPage({ params }: PageProps<"/tests/[id]">) {
-  await requireStudent();
   const { id } = await params;
   // RLS returns nothing for tests outside the student's class, so they 404.
-  const test = await getVisibleTest(id);
+  const [, test] = await Promise.all([requireStudent(), getVisibleTest(id)]);
   if (!test) notFound();
 
   const facts = [

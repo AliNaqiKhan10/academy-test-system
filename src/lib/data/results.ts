@@ -7,10 +7,17 @@ import { computePhaseResult, rankByPercent, type MarkValue, type PhaseResult, ty
  * Everything here runs with the signed-in user's own Supabase session, so RLS
  * decides what comes back: admins see every student, a student sees only
  * their own class-list record and their own marks.
+ *
+ * Speed: the database is ~300 ms away, so each loader sends all its queries
+ * at once (one round trip) instead of one after another.
  */
 
 export type ResultStudent = { id: string; fullName: string; rollNumber: string | null; batchId: string };
+export type ResultStudentWithClass = ResultStudent & { batchName: string | null };
 export type ResultPhase = { id: string; name: string; code: string | null; sortOrder: number };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (value: string | null | undefined): value is string => Boolean(value && UUID.test(value));
 
 type RawTest = {
   id: string;
@@ -20,7 +27,22 @@ type RawTest = {
   subjects: { name: string; code: string | null; color: string; sort_order: number } | null;
 };
 
+type RawMark = { student_id: string; test_id: string; obtained: number | null; is_absent: boolean };
+
 const TEST_COLUMNS = "id, total_marks, batch_id, phase_id, subjects ( name, code, color, sort_order )";
+const STUDENT_COLUMNS = "id, full_name, roll_number, batch_id, batches ( name )";
+
+type RawStudent = { id: string; full_name: string; roll_number: string | null; batch_id: string; batches: { name: string } | null };
+
+function toStudent(raw: RawStudent): ResultStudentWithClass {
+  return {
+    id: raw.id,
+    fullName: raw.full_name,
+    rollNumber: raw.roll_number,
+    batchId: raw.batch_id,
+    batchName: raw.batches?.name ?? null,
+  };
+}
 
 function toResultTest(raw: RawTest): ResultTest {
   return {
@@ -33,8 +55,14 @@ function toResultTest(raw: RawTest): ResultTest {
   };
 }
 
+const sortTests = (tests: ResultTest[]) =>
+  tests.sort((a, b) => a.sortOrder - b.sortOrder || a.subjectName.localeCompare(b.subjectName));
+
+const belongsToClass = (test: RawTest, batchId: string) => test.batch_id === batchId || test.batch_id === null;
+
 /** Tests that belong to a class: its own tests plus tests set for all classes. */
 async function testsForClass(batchId: string, phaseId?: string): Promise<RawTest[]> {
+  if (!isUuid(batchId)) return [];
   const supabase = await createClient();
   return fetchAll<RawTest>((from, to) => {
     let query = supabase.from("tests").select(TEST_COLUMNS).or(`batch_id.eq.${batchId},batch_id.is.null`);
@@ -43,21 +71,23 @@ async function testsForClass(batchId: string, phaseId?: string): Promise<RawTest
   });
 }
 
-async function marksFor(studentIds: string[], testIds: string[]) {
-  if (studentIds.length === 0 || testIds.length === 0) return [];
+/** Marks filtered through joins, so they can load in parallel with the tests and students. */
+async function marksWhere(filter: { batchId?: string; studentId?: string; phaseId?: string }): Promise<RawMark[]> {
   const supabase = await createClient();
-  return fetchAll((from, to) =>
-    supabase
-      .from("marks")
-      .select("student_id, test_id, obtained, is_absent")
-      .in("student_id", studentIds)
-      .in("test_id", testIds)
-      .order("id")
-      .range(from, to),
-  );
+  const select = `student_id, test_id, obtained, is_absent${filter.phaseId ? ", tests!inner ( phase_id )" : ""}${
+    filter.batchId ? ", students!inner ( batch_id )" : ""
+  }`;
+  const rows = await fetchAll<RawMark>((from, to) => {
+    let query = supabase.from("marks").select(select);
+    if (filter.studentId) query = query.eq("student_id", filter.studentId);
+    if (filter.phaseId) query = query.eq("tests.phase_id", filter.phaseId);
+    if (filter.batchId) query = query.eq("students.batch_id", filter.batchId);
+    return query.order("id").range(from, to) as unknown as PromiseLike<{ data: RawMark[] | null; error: unknown }>;
+  });
+  return rows;
 }
 
-function marksByStudent(rows: Awaited<ReturnType<typeof marksFor>>) {
+function marksByStudent(rows: RawMark[]) {
   const map = new Map<string, Map<string, MarkValue>>();
   for (const row of rows) {
     const forStudent = map.get(row.student_id) ?? new Map<string, MarkValue>();
@@ -67,7 +97,7 @@ function marksByStudent(rows: Awaited<ReturnType<typeof marksFor>>) {
   return map;
 }
 
-export async function getPhase(phaseId: string): Promise<ResultPhase | null> {
+async function getPhase(phaseId: string): Promise<ResultPhase | null> {
   const supabase = await createClient();
   const { data } = await supabase.from("phases").select("id, name, code, sort_order").eq("id", phaseId).maybeSingle();
   return data ? { id: data.id, name: data.name, code: data.code, sortOrder: data.sort_order } : null;
@@ -82,9 +112,11 @@ export type GridRow = {
   position: number | null;
 };
 
+/** Tests, class list and marks for one class and phase, in a single round trip. */
 export async function loadPhaseGrid(batchId: string, phaseId: string) {
+  if (!isUuid(batchId) || !isUuid(phaseId)) return { tests: [], rows: [] as GridRow[] };
   const supabase = await createClient();
-  const [tests, students] = await Promise.all([
+  const [tests, students, marks] = await Promise.all([
     testsForClass(batchId, phaseId),
     supabase
       .from("students")
@@ -92,18 +124,19 @@ export async function loadPhaseGrid(batchId: string, phaseId: string) {
       .eq("batch_id", batchId)
       .eq("is_active", true)
       .order("full_name"),
+    marksWhere({ batchId, phaseId }),
   ]);
   if (students.error) throw new Error("Could not load the class list.");
 
-  const resultTests = tests.map(toResultTest).sort((a, b) => a.sortOrder - b.sortOrder || a.subjectName.localeCompare(b.subjectName));
-  const byStudent = marksByStudent(await marksFor(students.data.map((s) => s.id), resultTests.map((t) => t.testId)));
+  const resultTests = sortTests(tests.map(toResultTest));
+  const byStudent = marksByStudent(marks);
 
-  const rows: Omit<GridRow, "position">[] = students.data.map((s) => {
-    const marks = byStudent.get(s.id) ?? new Map<string, MarkValue>();
+  const rows = students.data.map((s) => {
+    const studentMarks = byStudent.get(s.id) ?? new Map<string, MarkValue>();
     return {
       student: { id: s.id, fullName: s.full_name, rollNumber: s.roll_number, batchId: s.batch_id },
-      marks,
-      result: computePhaseResult(resultTests, marks),
+      marks: studentMarks,
+      result: computePhaseResult(resultTests, studentMarks),
     };
   });
   const wrapped = rows.map((row) => ({ row, percent: row.result.percent }));
@@ -114,71 +147,93 @@ export async function loadPhaseGrid(batchId: string, phaseId: string) {
 
 // ---------- One student ------------------------------------------------------
 
-export async function getStudentRecord(studentId: string): Promise<(ResultStudent & { batchName: string | null }) | null> {
+/** The class-list record linked to a login, if the admin has linked one. One round trip. */
+export async function getStudentRecordForProfile(profileId: string): Promise<ResultStudentWithClass | null> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("students")
-    .select("id, full_name, roll_number, batch_id, batches ( name )")
-    .eq("id", studentId)
+    .select(STUDENT_COLUMNS)
+    .eq("profile_id", profileId)
+    .eq("is_active", true)
     .maybeSingle();
-  if (!data) return null;
-  return {
-    id: data.id,
-    fullName: data.full_name,
-    rollNumber: data.roll_number,
-    batchId: data.batch_id,
-    batchName: data.batches?.name ?? null,
-  };
-}
-
-/** The class-list record linked to a login, if the admin has linked one. */
-export async function getStudentRecordForProfile(profileId: string) {
-  const supabase = await createClient();
-  const { data } = await supabase.from("students").select("id").eq("profile_id", profileId).eq("is_active", true).maybeSingle();
-  return data ? getStudentRecord(data.id) : null;
+  return data ? toStudent(data as RawStudent) : null;
 }
 
 export type PhaseSummary = { phase: ResultPhase; result: PhaseResult };
 
-/** Every phase where the student has at least one mark, in phase order. */
+/** Every phase where the student has at least one mark, in phase order. One round trip. */
 export async function loadStudentPhases(student: ResultStudent): Promise<PhaseSummary[]> {
   const supabase = await createClient();
-  const [tests, phases] = await Promise.all([
+  const [tests, phases, marks] = await Promise.all([
     testsForClass(student.batchId),
     supabase.from("phases").select("id, name, code, sort_order").order("sort_order").order("name"),
+    marksWhere({ studentId: student.id }),
   ]);
   if (phases.error) throw new Error("Could not load phases.");
-  const marks = marksByStudent(await marksFor([student.id], tests.map((t) => t.id))).get(student.id) ?? new Map();
+  const studentMarks = marksByStudent(marks).get(student.id) ?? new Map<string, MarkValue>();
 
   return phases.data
-    .map((phase) => {
-      const phaseTests = tests.filter((t) => t.phase_id === phase.id).map(toResultTest);
-      return {
-        phase: { id: phase.id, name: phase.name, code: phase.code, sortOrder: phase.sort_order },
-        result: computePhaseResult(phaseTests, marks),
-      };
-    })
+    .map((phase) => ({
+      phase: { id: phase.id, name: phase.name, code: phase.code, sortOrder: phase.sort_order },
+      result: computePhaseResult(
+        tests.filter((t) => t.phase_id === phase.id).map(toResultTest),
+        studentMarks,
+      ),
+    }))
     .filter((summary) => summary.result.counted > 0);
 }
 
 export type ResultCardData = {
-  student: ResultStudent & { batchName: string | null };
+  student: ResultStudentWithClass;
   phase: ResultPhase;
   result: PhaseResult;
   /** Class position, from a database function that reveals no other student's marks. */
   position: { rank: number; of: number } | null;
 };
 
-export async function loadResultCard(studentId: string, phaseId: string): Promise<ResultCardData | null> {
-  const [student, phase] = await Promise.all([getStudentRecord(studentId), getPhase(phaseId)]);
-  if (!student || !phase) return null;
-
+/**
+ * One student's result card for one phase, in a single round trip. Pass the
+ * student's record if you already have it, or just their id (admins).
+ */
+export async function loadResultCard(
+  student: ResultStudentWithClass | string,
+  phaseId: string,
+): Promise<ResultCardData | null> {
+  const studentId = typeof student === "string" ? student : student.id;
+  if (!isUuid(studentId) || !isUuid(phaseId)) return null;
   const supabase = await createClient();
-  const { data: positionRows } = await supabase.rpc("phase_position", { p_student_id: studentId, p_phase_id: phaseId });
-  const positionRow = positionRows?.[0];
-  const position = positionRow ? { rank: positionRow.class_position, of: positionRow.ranked } : null;
 
-  const tests = (await testsForClass(student.batchId, phaseId)).map(toResultTest);
-  const marks = marksByStudent(await marksFor([student.id], tests.map((t) => t.testId))).get(student.id) ?? new Map();
-  return { student, phase, result: computePhaseResult(tests, marks), position };
+  const [record, phase, position, phaseTests, marks] = await Promise.all([
+    typeof student === "string"
+      ? supabase
+          .from("students")
+          .select(STUDENT_COLUMNS)
+          .eq("id", studentId)
+          .maybeSingle()
+          .then(({ data }) => (data ? toStudent(data as RawStudent) : null))
+      : Promise.resolve(student),
+    getPhase(phaseId),
+    supabase.rpc("phase_position", { p_student_id: studentId, p_phase_id: phaseId }),
+    // Every class's tests for this phase (a few dozen rows), filtered to the student's class below.
+    fetchAll<RawTest>(
+      (from, to) =>
+        supabase.from("tests").select(TEST_COLUMNS).eq("phase_id", phaseId).order("id").range(from, to) as unknown as PromiseLike<{
+          data: RawTest[] | null;
+          error: unknown;
+        }>,
+    ),
+    marksWhere({ studentId, phaseId }),
+  ]);
+  if (!record || !phase) return null;
+
+  const tests = sortTests(phaseTests.filter((t) => belongsToClass(t, record.batchId)).map(toResultTest));
+  const studentMarks = marksByStudent(marks).get(studentId) ?? new Map<string, MarkValue>();
+  const positionRow = position.data?.[0];
+
+  return {
+    student: record,
+    phase,
+    result: computePhaseResult(tests, studentMarks),
+    position: positionRow ? { rank: positionRow.class_position, of: positionRow.ranked } : null,
+  };
 }

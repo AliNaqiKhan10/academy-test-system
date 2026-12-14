@@ -6,7 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Card, EmptyState, PageHeader } from "@/components/ui/misc";
 import { requireAdmin } from "@/lib/auth/session";
 import { listCatalog } from "@/lib/data/admin";
-import { loadPhaseGrid } from "@/lib/data/results";
+import { isUuid, loadPhaseGrid } from "@/lib/data/results";
 import { formatPercent, round2 } from "@/lib/results";
 import { MarksGrid, type GridRowView } from "./marks-grid";
 
@@ -15,9 +15,14 @@ export const metadata: Metadata = { title: "Results" };
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
 export default async function ResultsPage({ searchParams }: PageProps<"/admin/results">) {
-  await requireAdmin();
   const params = await searchParams;
-  const catalog = await listCatalog();
+  const wanted = { class: one(params.class), phase: one(params.phase) };
+  // With both ids in the URL, everything loads in one round trip.
+  const [, catalog, preloaded] = await Promise.all([
+    requireAdmin(),
+    listCatalog(),
+    isUuid(wanted.class) && isUuid(wanted.phase) ? loadPhaseGrid(wanted.class, wanted.phase) : null,
+  ]);
   const classes = catalog.batches.filter((b) => b.is_active);
 
   // Default to the first class and first phase so the page is never empty.
@@ -46,7 +51,8 @@ export default async function ResultsPage({ searchParams }: PageProps<"/admin/re
     );
   }
 
-  const grid = await loadPhaseGrid(batch.id, phase.id);
+  const grid =
+    preloaded && batch.id === wanted.class && phase.id === wanted.phase ? preloaded : await loadPhaseGrid(batch.id, phase.id);
   const rows: GridRowView[] = grid.rows.map((row) => ({
     student: row.student,
     marks: Object.fromEntries(row.marks),
@@ -65,6 +71,7 @@ export default async function ResultsPage({ searchParams }: PageProps<"/admin/re
     <>
       {header}
       <FilterBar
+        current={{ class: batch.id, phase: phase.id }}
         filters={[
           {
             name: "class",

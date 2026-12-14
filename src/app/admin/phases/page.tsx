@@ -8,9 +8,9 @@ import { PhasesManager } from "./phases-manager";
 export const metadata: Metadata = { title: "Phases" };
 
 export default async function PhasesPage() {
-  await requireAdmin();
   const supabase = await createClient();
-  const [{ data, error }, counts] = await Promise.all([
+  const [, { data, error }, counts] = await Promise.all([
+    requireAdmin(),
     supabase.from("phases").select("id, name, code, description, sort_order").order("sort_order").order("name"),
     countTestsBy("phase_id"),
   ]);

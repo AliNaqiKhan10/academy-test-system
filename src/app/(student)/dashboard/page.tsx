@@ -31,12 +31,12 @@ function hrefFor(tab: StudentTab, phase: string | null) {
 }
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
-  const user = await requireStudent();
   const params = await searchParams;
+  // Role check and data load run together; RLS limits the data either way.
+  const [user, tests] = await Promise.all([requireStudent(), listVisibleTests()]);
   const tab = parseTab(params.tab);
   const rawPhase = Array.isArray(params.phase) ? params.phase[0] : params.phase;
 
-  const tests = await listVisibleTests();
   const phaseId = rawPhase && tests.some((t) => t.phase.id === rawPhase) ? rawPhase : null;
   const { counts, phases, groups, nextTest } = buildDashboard(tests, { tab, phaseId });
   const now = zonedNow();

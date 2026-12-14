@@ -8,9 +8,9 @@ import { SubjectsManager } from "./subjects-manager";
 export const metadata: Metadata = { title: "Subjects" };
 
 export default async function SubjectsPage() {
-  await requireAdmin();
   const supabase = await createClient();
-  const [{ data, error }, counts] = await Promise.all([
+  const [, { data, error }, counts] = await Promise.all([
+    requireAdmin(),
     supabase.from("subjects").select("id, name, code, color, sort_order").order("sort_order").order("name"),
     countTestsBy("subject_id"),
   ]);

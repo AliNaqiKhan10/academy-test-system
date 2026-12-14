@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { brand } from "@/config/brand";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, getSessionUserId } from "@/lib/auth/session";
 import { getStudentRecordForProfile, loadResultCard } from "@/lib/data/results";
 import { formatLongDate, zonedNow } from "@/lib/datetime";
 import { buildResultCardPdf, resultCardFileName } from "@/lib/result-pdf";
@@ -17,23 +17,27 @@ function plain(status: number, message: string) {
  * the student. RLS enforces the same thing again in every query.
  */
 export async function GET(request: NextRequest) {
-  const user = await getCurrentUser();
-  if (!user || !user.isActive) return plain(401, "Please sign in.");
-
   const phaseId = request.nextUrl.searchParams.get("phase") ?? "";
   if (!UUID.test(phaseId)) return plain(400, "Missing or invalid phase.");
 
-  let studentId: string;
+  // Load the user and (for students) their class-list record together.
+  const userId = await getSessionUserId();
+  if (!userId) return plain(401, "Please sign in.");
+  const [user, ownRecord] = await Promise.all([getCurrentUser(), getStudentRecordForProfile(userId)]);
+  if (!user || !user.isActive) return plain(401, "Please sign in.");
+
+  let student: string | NonNullable<typeof ownRecord>;
   if (user.role === "admin") {
-    studentId = request.nextUrl.searchParams.get("student") ?? "";
-    if (!UUID.test(studentId)) return plain(400, "Missing or invalid student.");
+    const requested = request.nextUrl.searchParams.get("student") ?? "";
+    if (!UUID.test(requested)) return plain(400, "Missing or invalid student.");
+    student = requested;
   } else {
-    const record = await getStudentRecordForProfile(user.id);
-    if (!record) return plain(404, "Your results are not linked yet.");
-    studentId = record.id;
+    // Students always get their own card; any ?student= is ignored.
+    if (!ownRecord) return plain(404, "Your results are not linked yet.");
+    student = ownRecord;
   }
 
-  const data = await loadResultCard(studentId, phaseId);
+  const data = await loadResultCard(student, phaseId);
   if (!data || data.result.counted === 0) return plain(404, "No result for this phase yet.");
 
   const bytes = await buildResultCardPdf(data, { name: brand.name, primaryColor: brand.primaryColor }, formatLongDate(zonedNow().date));

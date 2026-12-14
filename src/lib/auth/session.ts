@@ -15,14 +15,23 @@ export type CurrentUser = {
 };
 
 /**
+ * The signed-in user's id from the verified session token. No database round
+ * trip, so pages can start loading their data while the role check runs.
+ */
+export const getSessionUserId = cache(async (): Promise<string | null> => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims?.sub ?? null;
+});
+
+/**
  * The signed-in user with their role loaded from the database.
  * Cached per request, so layouts and pages can call it freely.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const userId = data?.claims?.sub;
+  const userId = await getSessionUserId();
   if (!userId) return null;
+  const supabase = await createClient();
 
   const { data: profile } = await supabase
     .from("profiles")

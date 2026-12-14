@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 import { Link2, Pencil, Plus, Trash2, UserRound } from "lucide-react";
 import { deleteClassListStudent, saveClassListStudent } from "@/app/admin/actions/results";
@@ -162,11 +161,9 @@ function StudentForm({
   logins: LoginOption[];
   onDone: () => void;
 }) {
-  const router = useRouter();
   const [state, formAction, pending] = useActionState(saveClassListStudent, null);
   useActionFeedback(state, () => {
     onDone();
-    router.refresh();
   });
   const available = logins.filter((l) => !l.linkedTo || l.linkedTo === row?.id);
 

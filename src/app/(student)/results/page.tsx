@@ -4,7 +4,7 @@ import { ArrowRight, Award, ClipboardList } from "lucide-react";
 import { GradeBadge } from "@/components/grade-badge";
 import { ProgressRing } from "@/components/progress-ring";
 import { Card, EmptyState, PageHeader } from "@/components/ui/misc";
-import { requireStudent } from "@/lib/auth/session";
+import { getSessionUserId, requireStudent } from "@/lib/auth/session";
 import { getStudentRecordForProfile, loadStudentPhases } from "@/lib/data/results";
 import { formatMarks, formatPercent } from "@/lib/results";
 import { cn } from "@/lib/utils";
@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = { title: "My results" };
 
 export default async function ResultsPage() {
-  const user = await requireStudent();
-  const record = await getStudentRecordForProfile(user.id);
+  const userId = await getSessionUserId();
+  const [, record] = await Promise.all([requireStudent(), userId ? getStudentRecordForProfile(userId) : null]);
 
   if (!record) {
     return (

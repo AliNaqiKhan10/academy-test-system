@@ -23,7 +23,6 @@ const STATUSES = Object.keys(STATUS_LABELS) as TestStatus[];
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
 export default async function AdminTestsPage({ searchParams }: PageProps<"/admin/tests">) {
-  await requireAdmin();
   const params = await searchParams;
   const filters = {
     class: one(params.class),
@@ -33,7 +32,8 @@ export default async function AdminTestsPage({ searchParams }: PageProps<"/admin
     q: one(params.q).toLowerCase().slice(0, 100),
   };
 
-  const [catalog, allTests] = await Promise.all([
+  const [, catalog, allTests] = await Promise.all([
+    requireAdmin(),
     listCatalog(),
     listVisibleTests({
       batchId: filters.class === "all-classes" || UUID.test(filters.class) ? filters.class : null,

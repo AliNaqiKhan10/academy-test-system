@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -34,7 +33,6 @@ export function ConfirmAction({
 }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
 
   const run = () =>
     startTransition(async () => {
@@ -44,7 +42,6 @@ export function ConfirmAction({
       if (result.ok) {
         toast.success(result.message ?? "Done.");
         setOpen(false);
-        router.refresh();
       } else {
         toast.error(result.message ?? "Something went wrong.");
       }

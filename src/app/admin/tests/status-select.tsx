@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { Select } from "@/components/ui/form";
@@ -10,7 +9,6 @@ import { setTestStatus } from "../actions/tests";
 /** Inline status override: Automatic (date-based), Done, Cancelled or Postponed. */
 export function StatusSelect({ id, value, label }: { id: string; value: ManualStatusDb | null; label: string }) {
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
 
   return (
     <Select
@@ -26,7 +24,6 @@ export function StatusSelect({ id, value, label }: { id: string; value: ManualSt
           const result = await setTestStatus(null, formData);
           if (result.ok) {
             toast.success(result.message);
-            router.refresh();
           } else {
             toast.error(result.message);
           }

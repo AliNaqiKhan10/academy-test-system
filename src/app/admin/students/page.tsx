@@ -12,7 +12,6 @@ export const metadata: Metadata = { title: "Students" };
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
 export default async function StudentsPage({ searchParams }: PageProps<"/admin/students">) {
-  const me = await requireAdmin();
   const params = await searchParams;
   const filters = {
     class: one(params.class),
@@ -22,7 +21,8 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
   };
 
   const supabase = await createClient();
-  const [catalog, profiles] = await Promise.all([
+  const [me, catalog, profiles] = await Promise.all([
+    requireAdmin(),
     listCatalog(),
     fetchAll((from, to) =>
       supabase

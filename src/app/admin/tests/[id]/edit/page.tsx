@@ -11,9 +11,8 @@ import { TestForm } from "../../test-form";
 export const metadata: Metadata = { title: "Edit test" };
 
 export default async function EditTestPage({ params }: PageProps<"/admin/tests/[id]/edit">) {
-  await requireAdmin();
   const { id } = await params;
-  const [catalog, test] = await Promise.all([listCatalog(), getVisibleTest(id)]);
+  const [, catalog, test] = await Promise.all([requireAdmin(), listCatalog(), getVisibleTest(id)]);
   if (!test) notFound();
 
   return (

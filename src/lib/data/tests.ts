@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { computeTestStatus, type TestStatus } from "@/lib/status";
 import type { ManualStatusDb } from "@/types/database";
@@ -108,13 +109,14 @@ export async function listVisibleTests(filters: TestFilters = {}): Promise<TestV
   return rows.map((row) => toTestView(row, now));
 }
 
-export async function getVisibleTest(id: string): Promise<TestView | null> {
+/** Cached per request: the page and its metadata share one query. */
+export const getVisibleTest = cache(async (id: string): Promise<TestView | null> => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const supabase = await createClient();
   const { data, error } = await supabase.from("tests").select(TEST_SELECT).eq("id", id).maybeSingle();
   if (error) throw new Error("Could not load this test. Please try again.");
   return data ? toTestView(data as unknown as RawTest) : null;
-}
+});
 
 export async function listPhases() {
   const supabase = await createClient();

@@ -6,6 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { requireAdmin } from "@/lib/auth/session";
 import { fetchAll, listCatalog } from "@/lib/data/admin";
+import { isUuid } from "@/lib/data/results";
 import { createClient } from "@/lib/supabase/server";
 import { ClassListManager, type ClassListRow, type LoginOption } from "./class-list-manager";
 
@@ -14,11 +15,12 @@ export const metadata: Metadata = { title: "Class lists" };
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
 export default async function ClassListPage({ searchParams }: PageProps<"/admin/results/class-list">) {
-  await requireAdmin();
   const params = await searchParams;
-  const catalog = await listCatalog();
+  const wanted = one(params.class);
+  // With the class id in the URL, everything loads in one round trip.
+  const [, catalog, preloaded] = await Promise.all([requireAdmin(), listCatalog(), isUuid(wanted) ? loadClassList(wanted) : null]);
   const classes = catalog.batches.filter((b) => b.is_active);
-  const batch = classes.find((b) => b.id === one(params.class)) ?? classes[0];
+  const batch = classes.find((b) => b.id === wanted) ?? classes[0];
 
   const header = (
     <PageHeader
@@ -41,27 +43,12 @@ export default async function ClassListPage({ searchParams }: PageProps<"/admin/
     );
   }
 
-  const supabase = await createClient();
-  const [students, logins, markCounts] = await Promise.all([
-    supabase
-      .from("students")
-      .select("id, full_name, roll_number, batch_id, profile_id, profiles ( email )")
-      .eq("batch_id", batch.id)
-      .order("full_name"),
-    supabase
-      .from("profiles")
-      .select("id, full_name, email, batch_id")
-      .eq("role", "student")
-      .eq("batch_id", batch.id)
-      .order("full_name"),
-    fetchAll((from, to) => supabase.from("marks").select("student_id").order("id").range(from, to)),
-  ]);
-  if (students.error || logins.error) throw new Error("Could not load the class list.");
+  const { students, logins, markCounts } = preloaded && batch.id === wanted ? preloaded : await loadClassList(batch.id);
 
   const counts = new Map<string, number>();
   for (const m of markCounts) counts.set(m.student_id, (counts.get(m.student_id) ?? 0) + 1);
 
-  const rows: ClassListRow[] = students.data.map((s) => ({
+  const rows: ClassListRow[] = students.map((s) => ({
     id: s.id,
     name: s.full_name,
     full_name: s.full_name,
@@ -71,8 +58,8 @@ export default async function ClassListPage({ searchParams }: PageProps<"/admin/
     login_email: s.profiles?.email ?? null,
     markCount: counts.get(s.id) ?? 0,
   }));
-  const linked = new Map(students.data.filter((s) => s.profile_id).map((s) => [s.profile_id as string, s.id]));
-  const loginOptions: LoginOption[] = logins.data.map((p) => ({
+  const linked = new Map(students.filter((s) => s.profile_id).map((s) => [s.profile_id as string, s.id]));
+  const loginOptions: LoginOption[] = logins.map((p) => ({
     id: p.id,
     label: `${p.full_name}${p.email ? ` (${p.email})` : ""}`,
     linkedTo: linked.get(p.id) ?? null,
@@ -82,6 +69,7 @@ export default async function ClassListPage({ searchParams }: PageProps<"/admin/
     <>
       {header}
       <FilterBar
+        current={{ class: batch.id }}
         filters={[
           {
             name: "class",
@@ -99,4 +87,33 @@ export default async function ClassListPage({ searchParams }: PageProps<"/admin/
       />
     </>
   );
+}
+
+/** Class list, the class's student logins and mark counts, queried together. */
+async function loadClassList(batchId: string) {
+  const supabase = await createClient();
+  const [students, logins, markCounts] = await Promise.all([
+    supabase
+      .from("students")
+      .select("id, full_name, roll_number, batch_id, profile_id, profiles ( email )")
+      .eq("batch_id", batchId)
+      .order("full_name"),
+    supabase
+      .from("profiles")
+      .select("id, full_name, email, batch_id")
+      .eq("role", "student")
+      .eq("batch_id", batchId)
+      .order("full_name"),
+    fetchAll<{ student_id: string }>(
+      (from, to) =>
+        supabase
+          .from("marks")
+          .select("student_id, students!inner ( batch_id )")
+          .eq("students.batch_id", batchId)
+          .order("id")
+          .range(from, to) as unknown as PromiseLike<{ data: { student_id: string }[] | null; error: unknown }>,
+    ),
+  ]);
+  if (students.error || logins.error) throw new Error("Could not load the class list.");
+  return { students: students.data, logins: logins.data, markCounts };
 }

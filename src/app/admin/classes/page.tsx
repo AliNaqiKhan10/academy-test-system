@@ -8,9 +8,9 @@ import { ClassesManager } from "./classes-manager";
 export const metadata: Metadata = { title: "Classes" };
 
 export default async function ClassesPage() {
-  await requireAdmin();
   const supabase = await createClient();
-  const [{ data, error }, testCounts, students] = await Promise.all([
+  const [, { data, error }, testCounts, students] = await Promise.all([
+    requireAdmin(),
     supabase.from("batches").select("id, name, description, sort_order, is_active").order("sort_order").order("name"),
     countTestsBy("batch_id"),
     supabase.from("profiles").select("batch_id").eq("role", "student"),

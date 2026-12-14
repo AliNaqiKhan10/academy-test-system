@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useActionState, useState, type ReactNode } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { ConfirmAction } from "@/components/admin/confirm-action";
@@ -151,11 +150,9 @@ function CatalogForm({
   action: Action;
   onDone: () => void;
 }) {
-  const router = useRouter();
   const [state, formAction, pending] = useActionState(action, null);
   useActionFeedback(state, () => {
     onDone();
-    router.refresh();
   });
 
   const valueOf = (field: CatalogField) => {

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { FileText, Pencil, Save, X } from "lucide-react";
@@ -32,7 +31,6 @@ type Sort = "name" | "position";
 const cellKey = (studentId: string, testId: string) => `${studentId}:${testId}`;
 
 export function MarksGrid({ tests, rows, phaseId }: { tests: ResultTest[]; rows: GridRowView[]; phaseId: string }) {
-  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [sort, setSort] = useState<Sort>("name");
@@ -99,7 +97,6 @@ export function MarksGrid({ tests, rows, phaseId }: { tests: ResultTest[]; rows:
         toast.success(result.message ?? "Saved.");
         setDraft({});
         setEditing(false);
-        router.refresh();
       } else {
         toast.error(result.message ?? "Could not save.");
       }

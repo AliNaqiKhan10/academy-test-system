@@ -6,7 +6,8 @@ import type { Database } from "@/types/database";
 /**
  * Runs before every page request:
  * 1. Refreshes the Supabase session cookie.
- * 2. Loads the user's role/active flag from the database (never from the client).
+ * 2. Reads the role from the verified token (server-set app_metadata, never
+ *    user input), and confirms it in the database before any redirect.
  * 3. Redirects by role. Server code and RLS repeat these checks.
  */
 export async function proxy(request: NextRequest) {
@@ -39,22 +40,34 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
 
-  let session: SessionInfo = null;
-  if (claims?.sub) {
+  const { pathname, search } = request.nextUrl;
+  const appMetadata = (claims?.app_metadata ?? {}) as Record<string, unknown>;
+  const mustChangePassword = appMetadata.must_change_password === true;
+
+  // Fast path: decide from the verified token alone (role comes from
+  // app_metadata, which only the server can set). No database round trip.
+  let decision = routeAccess(
+    pathname,
+    claims?.sub ? { role: appMetadata.role === "admin" ? "admin" : "student", isActive: true, mustChangePassword } : null,
+    search,
+  );
+
+  // Before redirecting a signed-in user, confirm role and active flag in the
+  // database: the token can be up to an hour stale after an admin changes
+  // them. Pages (requireAdmin/requireStudent) and RLS re-check every request.
+  if (decision.action === "redirect" && claims?.sub) {
     const { data: profile } = await supabase
       .from("profiles")
       .select("role, is_active")
       .eq("id", claims.sub)
       .maybeSingle();
-    const appMetadata = (claims.app_metadata ?? {}) as Record<string, unknown>;
-    session = {
+    const session: SessionInfo = {
       role: profile?.role ?? "student",
       isActive: profile?.is_active ?? false,
-      mustChangePassword: appMetadata.must_change_password === true,
+      mustChangePassword,
     };
+    decision = routeAccess(pathname, session, search);
   }
-
-  const decision = routeAccess(request.nextUrl.pathname, session, request.nextUrl.search);
 
   if (decision.action === "redirect") {
     const target = new URL(decision.to, request.url);

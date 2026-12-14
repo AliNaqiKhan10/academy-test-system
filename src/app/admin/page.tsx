@@ -20,9 +20,9 @@ function addDays(date: string, days: number): string {
 }
 
 export default async function AdminOverviewPage() {
-  const user = await requireAdmin();
   const supabase = await createClient();
-  const [tests, students] = await Promise.all([
+  const [user, tests, students] = await Promise.all([
+    requireAdmin(),
     listVisibleTests(),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student").eq("is_active", true),
   ]);

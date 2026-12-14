@@ -14,8 +14,20 @@ export type FilterDef = {
   allLabel?: string;
 };
 
-/** URL-driven filter selects: every change updates the query string. */
-export function FilterBar({ filters, search }: { filters: FilterDef[]; search?: { name: string; placeholder: string } }) {
+/**
+ * URL-driven filter selects: every change updates the query string.
+ * `current` holds values the page picked itself (defaults); they are written
+ * into the URL on the next change so the page can load everything at once.
+ */
+export function FilterBar({
+  filters,
+  search,
+  current,
+}: {
+  filters: FilterDef[];
+  search?: { name: string; placeholder: string };
+  current?: Record<string, string>;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -23,6 +35,7 @@ export function FilterBar({ filters, search }: { filters: FilterDef[]; search?: 
 
   const update = (name: string, value: string) => {
     const next = new URLSearchParams(params.toString());
+    for (const [key, currentValue] of Object.entries(current ?? {})) if (!next.has(key)) next.set(key, currentValue);
     if (value) next.set(name, value);
     else next.delete(name);
     next.delete("page");
@@ -56,7 +69,7 @@ export function FilterBar({ filters, search }: { filters: FilterDef[]; search?: 
       {filters.map((filter) => (
         <label key={filter.name} className="min-w-36 flex-1 sm:flex-none">
           <span className="mb-1 block text-xs font-semibold text-slate-500">{filter.label}</span>
-          <Select value={params.get(filter.name) ?? ""} onChange={(event) => update(filter.name, event.target.value)}>
+          <Select value={params.get(filter.name) ?? current?.[filter.name] ?? ""} onChange={(event) => update(filter.name, event.target.value)}>
             <option value="">{filter.allLabel ?? "All"}</option>
             {filter.options.map((option) => (
               <option key={option.value} value={option.value}>
