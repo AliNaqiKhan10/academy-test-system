@@ -4,6 +4,7 @@ import { brand } from "@/config/brand";
 import { adminAction, friendlyDbError, type ActionResult } from "@/lib/admin-action";
 import { hasServiceRole } from "@/lib/env.server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { linkMatchingLogins } from "@/lib/data/link-logins";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import {
@@ -78,6 +79,8 @@ export const createStudent = adminAction(createStudentSchema, async (input) => {
     })
     .eq("id", userId);
   if (error) return { ok: false, message: friendlyDbError(error, "Account created, but the profile could not be saved.") };
+  // Connect the login to the student's name on the class list so results show at once.
+  if (input.role === "student" && input.batch_id) await linkMatchingLogins(input.batch_id);
 
   return done(
     input.mode === "password"
@@ -114,6 +117,7 @@ export const updateStudent = adminAction(updateStudentSchema, async (input, curr
     })
     .eq("id", input.id);
   if (error) return { ok: false, message: friendlyDbError(error, "Could not save changes.") };
+  if (input.role === "student" && input.batch_id) await linkMatchingLogins(input.batch_id);
 
   if (hasServiceRole()) {
     // Keep app_metadata in step so new sessions carry the right role.

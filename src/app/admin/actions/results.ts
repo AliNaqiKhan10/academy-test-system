@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { adminAction, friendlyDbError, type ActionResult } from "@/lib/admin-action";
+import { linkMatchingLogins } from "@/lib/data/link-logins";
 import { createClient } from "@/lib/supabase/server";
 import { classListStudentSchema, idSchema, saveMarksSchema } from "@/lib/validation/admin";
 
@@ -59,8 +60,20 @@ export const saveClassListStudent = adminAction(classListStudentSchema, async ({
     }
     return { ok: false, message: friendlyDbError(error, "Could not save the student.") };
   }
+  // A new name on the list picks up its login automatically when the names match.
+  const linked = fields.profile_id ? 0 : await linkMatchingLogins(fields.batch_id);
   revalidateResults();
-  return { ok: true, message: id ? "Student updated." : "Student added to the class list." };
+  const saved = id ? "Student updated." : "Student added to the class list.";
+  return { ok: true, message: linked ? `${saved} Linked to their login.` : saved };
+});
+
+/** Link every login in a class to its matching name on the class list. */
+export const linkClassLogins = adminAction(idSchema, async ({ id }): Promise<ActionResult> => {
+  const linked = await linkMatchingLogins(id);
+  revalidateResults();
+  return linked
+    ? { ok: true, message: `Linked ${linked} login${linked === 1 ? "" : "s"} to the class list.` }
+    : { ok: false, message: "No logins matched a name on this class list. Link them one by one with Edit." };
 });
 
 export const deleteClassListStudent = adminAction(idSchema, async ({ id }): Promise<ActionResult> => {

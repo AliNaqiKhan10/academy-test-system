@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Link2, Pencil, Plus, Trash2, UserRound } from "lucide-react";
-import { deleteClassListStudent, saveClassListStudent } from "@/app/admin/actions/results";
+import { deleteClassListStudent, linkClassLogins, saveClassListStudent } from "@/app/admin/actions/results";
 import { ConfirmAction } from "@/components/admin/confirm-action";
 import { useActionFeedback } from "@/components/admin/use-action-feedback";
 import { ActionForm } from "@/components/ui/action-form";
@@ -37,6 +37,7 @@ export function ClassListManager({
 }) {
   const [editing, setEditing] = useState<ClassListRow | "new" | null>(null);
   const unlinked = rows.filter((r) => !r.profile_id).length;
+  const freeLogins = logins.filter((l) => !l.linkedTo).length;
 
   return (
     <>
@@ -45,10 +46,13 @@ export function ClassListManager({
           {rows.length} student{rows.length === 1 ? "" : "s"} in {batch.name}
           {rows.length > 0 && ` · ${unlinked} without a login`}
         </p>
-        <Button onClick={() => setEditing("new")}>
-          <Plus className="h-4 w-4" aria-hidden />
-          Add student
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {unlinked > 0 && freeLogins > 0 && <LinkMatchingButton batchId={batch.id} />}
+          <Button onClick={() => setEditing("new")}>
+            <Plus className="h-4 w-4" aria-hidden />
+            Add student
+          </Button>
+        </div>
       </div>
 
       {rows.length === 0 ? (
@@ -145,6 +149,21 @@ export function ClassListManager({
         )}
       </Dialog>
     </>
+  );
+}
+
+/** Links every free login in the class to the class-list name it matches. */
+function LinkMatchingButton({ batchId }: { batchId: string }) {
+  const [state, formAction, pending] = useActionState(linkClassLogins, null);
+  useActionFeedback(state);
+  return (
+    <form action={formAction}>
+      <input type="hidden" name="id" value={batchId} />
+      <Button type="submit" variant="outline" loading={pending}>
+        <Link2 className="h-4 w-4" aria-hidden />
+        Link matching logins
+      </Button>
+    </form>
   );
 }
 
