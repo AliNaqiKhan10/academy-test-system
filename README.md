@@ -163,7 +163,8 @@ Find these in Supabase under **Project Settings → API Keys** (or **Data API** 
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | browser + server | **anon / publishable** key (safe to expose; RLS protects data) |
 | `SUPABASE_SERVICE_ROLE_KEY` | ✅ | **server only** | **service_role / secret** key: creating accounts, login rate limiting. Never add a `NEXT_PUBLIC_` prefix. |
 | `NEXT_PUBLIC_SITE_URL` | ✅ | server | Public URL without a trailing slash, e.g. `https://tests.your-academy.com` |
-| `NEXT_PUBLIC_ACADEMY_NAME` | – | branding | Full academy name |
+| `NEXT_PUBLIC_ACADEMY_NAME` | – | branding | Full portal name (titles, header) |
+| `NEXT_PUBLIC_ACADEMY_ORG_NAME` | – | branding | Academy name on result cards; defaults to the portal name without "Test Portal" |
 | `NEXT_PUBLIC_ACADEMY_SHORT_NAME` | – | branding | Short name (mobile header, favicon letter) |
 | `NEXT_PUBLIC_ACADEMY_TAGLINE` | – | branding | Login page tagline |
 | `NEXT_PUBLIC_ACADEMY_LOGO_URL` | – | branding | `/logo.svg` (file in `public/`) or an `https://` URL |

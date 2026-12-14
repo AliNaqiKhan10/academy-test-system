@@ -48,7 +48,7 @@ export function ResultCard({ data, issuedOn }: { data: ResultCardData; issuedOn:
               unoptimized={brand.logoUrl.endsWith(".svg")}
             />
             <div>
-              <p className="font-display text-xl font-semibold leading-tight sm:text-2xl">{brand.name}</p>
+              <p className="font-display text-xl font-semibold leading-tight sm:text-2xl">{brand.academyName}</p>
               <p className="text-sm text-white/80">Result card</p>
             </div>
           </div>

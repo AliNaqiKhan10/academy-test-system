@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
 
   const logoFile = await readLocalLogo();
   const logo = logoFile && logoFile.type !== "webp" ? { bytes: logoFile.bytes, type: logoFile.type } : null;
-  const bytes = await buildResultCardPdf(data, { name: brand.name, primaryColor: brand.primaryColor, logo }, formatLongDate(zonedNow().date));
+  const bytes = await buildResultCardPdf(data, { name: brand.academyName, primaryColor: brand.primaryColor, logo }, formatLongDate(zonedNow().date));
   return new Response(Buffer.from(bytes), {
     headers: {
       "Content-Type": "application/pdf",

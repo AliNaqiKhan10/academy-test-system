@@ -12,11 +12,18 @@ function readEnv(value: string | undefined, fallback: string): string {
   return trimmed ? trimmed : fallback;
 }
 
+const portalName = readEnv(process.env.NEXT_PUBLIC_ACADEMY_NAME, "BrainUp Academy Test Portal");
+
 const primaryColor = readEnv(process.env.NEXT_PUBLIC_PRIMARY_COLOR, "#1d4ed8");
 
 export const brand = {
   /** Full academy name, used in titles, headers and emails. */
-  name: readEnv(process.env.NEXT_PUBLIC_ACADEMY_NAME, "BrainUp Academy Test Portal"),
+  name: portalName,
+  /** The academy itself, without "Test Portal": printed on result cards. */
+  academyName: readEnv(
+    process.env.NEXT_PUBLIC_ACADEMY_ORG_NAME,
+    portalName.replace(/\s*(test\s+)?portal$/i, "") || portalName,
+  ),
   /** Short name for small screens and the PWA manifest. */
   shortName: readEnv(process.env.NEXT_PUBLIC_ACADEMY_SHORT_NAME, "BrainUp"),
   /** One-line tagline shown on the login page. */
