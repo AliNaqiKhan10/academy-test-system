@@ -57,7 +57,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <div aria-hidden className="absolute -right-8 top-[38%] h-48 w-48 rounded-full border border-white/10" />
 
         <div className="relative flex items-center gap-3">
-          <span className="rounded-xl bg-white/95 p-1 shadow-lg shadow-black/20">
+          <span className="rounded-full bg-white/95 p-0.5 shadow-lg shadow-black/20">
             <BrandLogo size={36} showName={false} />
           </span>
           <span className="text-lg font-semibold tracking-tight">{brand.name}</span>

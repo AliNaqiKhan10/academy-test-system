@@ -44,7 +44,7 @@ export function ResultCard({ data, issuedOn }: { data: ResultCardData; issuedOn:
               alt=""
               width={52}
               height={52}
-              className="rounded-xl bg-white/95 p-1"
+              className="rounded-full bg-white/95 p-0.5"
               unoptimized={brand.logoUrl.endsWith(".svg")}
             />
             <div>

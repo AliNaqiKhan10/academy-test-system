@@ -57,7 +57,8 @@ function makeSafe(font: PDFFont) {
       .join("");
 }
 
-export type PdfBrand = { name: string; primaryColor: string };
+/** logo: PNG or JPEG bytes drawn in the header when given. */
+export type PdfBrand = { name: string; primaryColor: string; logo?: { bytes: Uint8Array; type: "png" | "jpeg" } | null };
 
 export async function buildResultCardPdf(data: ResultCardData, brand: PdfBrand, issuedOn: string): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
@@ -94,8 +95,21 @@ export async function buildResultCardPdf(data: ResultCardData, brand: PdfBrand, 
   // ---- Header band
   const bandHeight = 96;
   page.drawRectangle({ x: 0, y: height - bandHeight, width, height: bandHeight, color: primary });
-  text(page, brand.name, margin, height - 46, { size: 20, font: bold, color: WHITE, maxWidth: width - 220 });
-  text(page, "RESULT CARD", margin, height - 66, { size: 10, font: bold, color: WHITE });
+  let titleX = margin;
+  if (brand.logo) {
+    try {
+      const image = brand.logo.type === "png" ? await pdf.embedPng(brand.logo.bytes) : await pdf.embedJpg(brand.logo.bytes);
+      const d = 64;
+      const cy = height - bandHeight / 2;
+      page.drawCircle({ x: margin + d / 2, y: cy, size: d / 2 + 2, color: WHITE });
+      page.drawImage(image, { x: margin, y: cy - d / 2, width: d, height: d });
+      titleX = margin + d + 14;
+    } catch {
+      // An unreadable logo never blocks the result card.
+    }
+  }
+  text(page, brand.name, titleX, height - 46, { size: 20, font: bold, color: WHITE, maxWidth: width - 180 - titleX });
+  text(page, "RESULT CARD", titleX, height - 66, { size: 10, font: bold, color: WHITE });
   text(page, "PHASE", width - margin, height - 34, { size: 8, font: bold, color: WHITE, align: "right" });
   text(page, data.phase.code ?? data.phase.name, width - margin, height - 60, {
     size: 24,

@@ -11,7 +11,7 @@ export function BrandLogo({ size = 36, showName = true, className }: { size?: nu
         alt=""
         width={size}
         height={size}
-        className="rounded-lg"
+        className={brand.logoUrl.endsWith(".svg") ? "rounded-lg" : "rounded-full"}
         unoptimized={brand.logoUrl.endsWith(".svg")}
         loading="eager"
       />

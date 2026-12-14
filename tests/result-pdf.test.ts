@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import type { ResultCardData } from "@/lib/data/results";
@@ -36,6 +38,19 @@ describe("result card PDF", () => {
   it("does not crash on names the standard fonts cannot draw", async () => {
     const bytes = await buildResultCardPdf(card("زینب"), { name: "اکیڈمی Academy", primaryColor: "not-a-colour" }, "today");
     expect(bytes.length).toBeGreaterThan(1000);
+  });
+
+  it("draws the academy logo, and still works if the logo is broken", async () => {
+    const logo = { bytes: new Uint8Array(readFileSync(join(process.cwd(), "public", "brainup-logo.png"))), type: "png" as const };
+    const plain = await buildResultCardPdf(card("Zainab"), { name: "Test Academy", primaryColor: "#1d4ed8" }, "today");
+    const withLogo = await buildResultCardPdf(card("Zainab"), { name: "Test Academy", primaryColor: "#1d4ed8", logo }, "today");
+    expect(withLogo.length).toBeGreaterThan(plain.length + 10_000);
+    const broken = await buildResultCardPdf(
+      card("Zainab"),
+      { name: "Test Academy", primaryColor: "#1d4ed8", logo: { bytes: new Uint8Array([1, 2, 3]), type: "png" } },
+      "today",
+    );
+    expect((await PDFDocument.load(broken)).getPageCount()).toBe(1);
   });
 
   it("makes a safe file name", () => {

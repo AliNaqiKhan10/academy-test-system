@@ -3,6 +3,7 @@ import { brand } from "@/config/brand";
 import { getCurrentUser, getSessionUserId } from "@/lib/auth/session";
 import { getStudentRecordForProfile, loadResultCard } from "@/lib/data/results";
 import { formatLongDate, zonedNow } from "@/lib/datetime";
+import { readLocalLogo } from "@/lib/brand-icon";
 import { buildResultCardPdf, resultCardFileName } from "@/lib/result-pdf";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,7 +41,9 @@ export async function GET(request: NextRequest) {
   const data = await loadResultCard(student, phaseId);
   if (!data || data.result.counted === 0) return plain(404, "No result for this phase yet.");
 
-  const bytes = await buildResultCardPdf(data, { name: brand.name, primaryColor: brand.primaryColor }, formatLongDate(zonedNow().date));
+  const logoFile = await readLocalLogo();
+  const logo = logoFile && logoFile.type !== "webp" ? { bytes: logoFile.bytes, type: logoFile.type } : null;
+  const bytes = await buildResultCardPdf(data, { name: brand.name, primaryColor: brand.primaryColor, logo }, formatLongDate(zonedNow().date));
   return new Response(Buffer.from(bytes), {
     headers: {
       "Content-Type": "application/pdf",
